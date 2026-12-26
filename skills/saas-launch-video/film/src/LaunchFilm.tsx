@@ -10,7 +10,7 @@ import {
   spring,
   useCurrentFrame,
 } from 'remotion';
-import { brand, fontStack, hexToRgb, loadBrandFonts, mediaFile, mixWithWhite } from './brand';
+import { brand, fontStack, loadBrandFonts, mediaFile } from './brand';
 import { FPS, TOTAL_FRAMES, cuts, type SceneId } from './timeline';
 
 const W = 1920;
@@ -18,16 +18,15 @@ const H = 1080;
 const isLight = brand.mode === 'light';
 const t = brand.theme;
 
-const [ar, ag, ab] = hexToRgb(t.accent);
-const [er, eg, eb] = hexToRgb(t.accentEnd || t.accent);
-
+const canvasBg = isLight ? '#ffffff' : '#09090b';
+const stageBg = isLight ? '#e8e8ec' : '#111114';
 const studioInk = isLight ? '#111113' : '#f4f4f6';
 const studioMuted = isLight ? '#52525b' : '#a1a1aa';
-const chromeBg = isLight ? '#f0ece9' : '#18161a';
-const frameBorder = isLight ? `rgba(${ar},${ag},${ab},0.22)` : `rgba(255,255,255,0.18)`;
+const chromeBg = isLight ? '#f4f4f6' : '#1a1a1e';
+const frameBorder = isLight ? 'rgba(12,12,14,0.14)' : 'rgba(255,255,255,0.16)';
 const shadow3D = isLight
-  ? `0 50px 110px -18px rgba(${Math.round(ar * 0.3)},${Math.round(ag * 0.2)},${Math.round(ab * 0.2)},0.28), 0 18px 40px -12px rgba(15,15,20,0.16), 0 0 0 1px rgba(255,255,255,0.85)`
-  : `0 60px 130px -15px rgba(0,0,0,0.92), 0 0 80px -20px rgba(${ar},${ag},${ab},0.28), inset 0 1px 0 rgba(255,255,255,0.18)`;
+  ? '0 36px 90px -12px rgba(12,12,14,0.22), 0 12px 28px -8px rgba(12,12,14,0.12)'
+  : '0 44px 100px -12px rgba(0,0,0,0.85), 0 16px 36px -8px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.14)';
 
 const displayStyle = (size: number, color = studioInk): CSSProperties => ({
   fontFamily: fontStack(brand.fonts.display),
@@ -61,48 +60,9 @@ const LogoMark = ({ size = 84, style }: { size?: number; style?: CSSProperties }
   />
 );
 
-/** Brand-inspired living studio backdrop: warm/cool tinted from the product's own accent palette. */
-const BrandBackdrop = ({ frame, solid }: { frame: number; solid?: string }) => {
-  if (solid) return <AbsoluteFill style={{ background: solid }} />;
-
-  const driftX = Math.sin(frame / 75) * 8;
-  const driftY = Math.cos(frame / 90) * 6;
-
-  if (isLight) {
-    const p1 = mixWithWhite(t.accent, 0.08);
-    const p2 = mixWithWhite(t.accent, 0.16);
-    const p3 = mixWithWhite(t.accentEnd || t.accent, 0.24);
-    return (
-      <AbsoluteFill
-        style={{
-          background: `linear-gradient(135deg, ${p1} 0%, ${p2} 50%, ${p3} 100%)`,
-          backgroundImage: `
-            radial-gradient(ellipse 65% 55% at ${22 + driftX}% ${18 + driftY}%, rgba(${ar},${ag},${ab},0.22), transparent 62%),
-            radial-gradient(ellipse 60% 55% at ${80 - driftX}% ${84 - driftY}%, rgba(${er},${eg},${eb},0.26), transparent 62%),
-            linear-gradient(135deg, ${p1} 0%, ${p2} 50%, ${p3} 100%)
-          `,
-        }}
-      />
-    );
-  }
-
-  return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: '#09080b',
-        backgroundImage: `
-          radial-gradient(ellipse 68% 58% at ${20 + driftX}% ${16 + driftY}%, rgba(${ar},${ag},${ab},0.32), transparent 62%),
-          radial-gradient(ellipse 62% 55% at ${82 - driftX}% ${85 - driftY}%, rgba(${er},${eg},${eb},0.24), transparent 62%),
-          linear-gradient(140deg, #0b090d 0%, #151013 50%, #0d0a0c 100%)
-        `,
-      }}
-    />
-  );
-};
-
-const Stage = ({ frame, solid, children }: { frame: number; solid?: string; children?: ReactNode }) => (
-  <AbsoluteFill style={{ overflow: 'hidden' }}>
-    <BrandBackdrop frame={frame} solid={solid} />
+/** Flat matte studio stage — zero gradients, zero blur blobs. */
+const Stage = ({ solid, useStage, children }: { frame?: number; solid?: string; useStage?: boolean; children?: ReactNode }) => (
+  <AbsoluteFill style={{ background: solid ?? (useStage ? stageBg : canvasBg), overflow: 'hidden' }}>
     {children}
   </AbsoluteFill>
 );
@@ -226,7 +186,7 @@ const RapidMontageScene = ({ frame, f, len }: { frame: number; f: number; len: n
   const idx = Math.min(count - 1, Math.floor((f / len) * count));
   const src = brand.pages[idx] || brand.pages[0];
   return (
-    <Stage frame={frame}>
+    <Stage frame={frame} useStage>
       <div
         style={{
           position: 'absolute',
@@ -289,7 +249,7 @@ const LiveDemo3D = ({
   }
 
   return (
-    <Stage frame={frame}>
+    <Stage frame={frame} useStage>
       <div style={{ position: 'absolute', inset: 0, perspective: 1400, display: 'grid', placeItems: 'center' }}>
         <div
           style={{
@@ -343,7 +303,7 @@ const RouteWhipScene = ({
   const label = brand.routeLabels[pageIndex - 1] || 'Explore';
 
   return (
-    <Stage frame={frame}>
+    <Stage frame={frame} useStage>
       <div style={{ position: 'absolute', inset: 0, perspective: 1400, display: 'grid', placeItems: 'center' }}>
         <div
           style={{
@@ -372,7 +332,7 @@ const RouteWhipScene = ({
 const Cascade3DScene = ({ frame, f }: { frame: number; f: number }) => {
   const slice = brand.pages.slice(0, 6);
   return (
-    <Stage frame={frame}>
+    <Stage frame={frame} useStage>
       <div style={{ position: 'absolute', inset: 0, perspective: 1600 }}>
         {slice.map((src, i) => {
           const p = spring({ frame: Math.max(0, f - i * 4), fps: FPS, config: { damping: 14, mass: 0.55, stiffness: 185 } });
@@ -414,7 +374,7 @@ const Filmstrip3DScene = ({ frame, f, len }: { frame: number; f: number; len: nu
   const strip = [...brand.pages, ...brand.pages];
 
   return (
-    <Stage frame={frame}>
+    <Stage frame={frame} useStage>
       <div
         style={{
           position: 'absolute',
@@ -471,7 +431,7 @@ const MobileDesktop3DScene = ({ frame, f, len }: { frame: number; f: number; len
   const float = interpolate(f, [0, len], [6, -8]);
 
   return (
-    <Stage frame={frame}>
+    <Stage frame={frame} useStage>
       <div
         style={{
           position: 'absolute',
