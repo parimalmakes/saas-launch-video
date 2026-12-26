@@ -22,15 +22,15 @@ const t = brand.theme;
 // Light Mode UI (#fff) sits on deep obsidian (#16161a) for maximum pop.
 // Dark Mode UI (#141417) sits on elevated slate-charcoal (#2c2c35) with crisp rim + deep shadow.
 const canvasBg = isLight ? '#ffffff' : '#09090b';
-const stageBg = isLight ? '#16161a' : '#2c2c35';
+const stageBg = isLight ? '#16161a' : '#24242b';
 const stageInk = '#f4f4f6';
 const canvasInk = isLight ? '#111113' : '#f4f4f6';
 const canvasMuted = isLight ? '#52525b' : '#a1a1aa';
 const chromeBg = isLight ? '#f2f2f5' : '#1b1b20';
-const frameBorder = isLight ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.34)';
+const frameBorder = isLight ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.12)';
 const shadow3D = isLight
-  ? '0 44px 100px rgba(0,0,0,0.65), 0 14px 32px rgba(0,0,0,0.4)'
-  : '0 48px 110px rgba(0,0,0,0.92), 0 16px 36px rgba(0,0,0,0.75)';
+  ? '0 22px 52px rgba(0,0,0,0.32)'
+  : '0 24px 56px rgba(0,0,0,0.44)';
 
 const displayStyle = (size: number, color = canvasInk): CSSProperties => ({
   fontFamily: fontStack(brand.fonts.display),
@@ -207,7 +207,7 @@ const RapidMontageScene = ({ f, len }: { f: number; len: number }) => {
           inset: 52,
           borderRadius: 20,
           overflow: 'hidden',
-          border: `2px solid ${frameBorder}`,
+          border: `1px solid ${frameBorder}`,
           boxShadow: shadow3D,
           transform: `scale(${1 + idx * 0.025})`,
         }}
@@ -270,7 +270,7 @@ const LiveDemo3D = ({
             height: 880,
             borderRadius: 20,
             background: t.card,
-            border: `2px solid ${frameBorder}`,
+            border: `1px solid ${frameBorder}`,
             boxShadow: shadow3D,
             overflow: 'hidden',
             display: 'flex',
@@ -322,7 +322,7 @@ const RouteWhipScene = ({
             height: 880,
             borderRadius: 20,
             background: t.card,
-            border: `2px solid ${frameBorder}`,
+            border: `1px solid ${frameBorder}`,
             boxShadow: shadow3D,
             overflow: 'hidden',
             display: 'flex',
@@ -362,7 +362,7 @@ const Cascade3DScene = ({ f }: { f: number }) => {
                 marginTop: -288,
                 borderRadius: 18,
                 overflow: 'hidden',
-                border: `2px solid ${frameBorder}`,
+                border: `1px solid ${frameBorder}`,
                 boxShadow: shadow3D,
                 opacity: p,
                 transform: `translate(${x}px, ${y + (1 - p) * 160}px) rotateX(8deg) rotateY(${rotY}deg) scale(${interpolate(p, [0, 1], [0.85, 1])})`,
@@ -406,7 +406,7 @@ const Filmstrip3DScene = ({ f, len }: { f: number; len: number }) => {
                 height: 425,
                 objectFit: 'cover',
                 borderRadius: 18,
-                border: `2px solid ${frameBorder}`,
+                border: `1px solid ${frameBorder}`,
                 boxShadow: shadow3D,
               }}
             />
@@ -422,7 +422,7 @@ const Filmstrip3DScene = ({ f, len }: { f: number; len: number }) => {
                 height: 425,
                 objectFit: 'cover',
                 borderRadius: 18,
-                border: `2px solid ${frameBorder}`,
+                border: `1px solid ${frameBorder}`,
                 boxShadow: shadow3D,
               }}
             />
@@ -451,7 +451,7 @@ const MobileDesktop3DScene = ({ f, len }: { f: number; len: number }) => {
           height: 830,
           borderRadius: 20,
           background: t.card,
-          border: `2px solid ${frameBorder}`,
+          border: `1px solid ${frameBorder}`,
           boxShadow: shadow3D,
           overflow: 'hidden',
           display: 'flex',
@@ -473,7 +473,7 @@ const MobileDesktop3DScene = ({ f, len }: { f: number; len: number }) => {
           borderRadius: 54,
           background: '#0a0a0c',
           padding: 13,
-          border: `2px solid ${frameBorder}`,
+          border: `1px solid ${frameBorder}`,
           boxShadow: shadow3D,
           transform: `translate(${phoneX}px, ${-float}px)`,
         }}
