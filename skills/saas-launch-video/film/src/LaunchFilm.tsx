@@ -20,13 +20,17 @@ const isLight = brand.mode === 'light';
 const t = brand.theme;
 
 const studioBg = isLight ? '#f5f5f7' : '#08080a';
+// High-contrast stage behind product windows so the UI surface pops cleanly in both modes
+const stageBg = isLight
+  ? 'linear-gradient(145deg, #d3d5de 0%, #bec1ce 52%, #cbced8 100%)'
+  : 'linear-gradient(145deg, #22232b 0%, #16161c 55%, #1e1f26 100%)';
 const studioInk = isLight ? '#111113' : '#f4f4f6';
 const studioMuted = isLight ? '#52525b' : '#a1a1aa';
-const chromeBg = isLight ? '#ededf0' : '#18181c';
-const frameBorder = isLight ? 'rgba(12,12,14,0.12)' : 'rgba(255,255,255,0.13)';
+const chromeBg = isLight ? '#e8e8ec' : '#1b1b20';
+const frameBorder = isLight ? 'rgba(12,12,14,0.22)' : 'rgba(255,255,255,0.22)';
 const shadow3D = isLight
-  ? '0 40px 100px rgba(12,12,14,0.18), 0 10px 30px rgba(12,12,14,0.08)'
-  : '0 44px 110px rgba(0,0,0,0.72), 0 12px 32px rgba(0,0,0,0.45)';
+  ? '0 55px 110px -18px rgba(15,15,28,0.38), 0 20px 44px -12px rgba(15,15,28,0.22), 0 0 0 1px rgba(255,255,255,0.75)'
+  : '0 60px 130px -15px rgba(0,0,0,0.92), 0 22px 48px -12px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.18)';
 
 const displayStyle = (size: number, color = studioInk): CSSProperties => ({
   fontFamily: fontStack(brand.fonts.display),
@@ -182,7 +186,7 @@ const RapidFlashScene = ({ f, len }: { f: number; len: number }) => {
   const step = Math.min(2, Math.floor((f / len) * 3));
   const src = brand.pages[step] || brand.pages[0];
   return (
-    <StudioCanvas>
+    <StudioCanvas bg={stageBg}>
       <div
         style={{
           position: 'absolute',
@@ -236,7 +240,7 @@ const LiveDemo3D = ({
   }
 
   return (
-    <StudioCanvas>
+    <StudioCanvas bg={stageBg}>
       <div style={{ position: 'absolute', inset: 0, perspective: 1400, display: 'grid', placeItems: 'center' }}>
         <div
           style={{
@@ -288,7 +292,7 @@ const RouteWhipScene = ({
   const driftZoom = interpolate(f, [0, len], [1.02, 1.12], { extrapolateRight: 'clamp' });
 
   return (
-    <StudioCanvas>
+    <StudioCanvas bg={stageBg}>
       <div style={{ position: 'absolute', inset: 0, perspective: 1400, display: 'grid', placeItems: 'center' }}>
         <div
           style={{
@@ -319,7 +323,7 @@ const RouteWhipScene = ({
 /** Beat 9: 3D cascading fan-out of 4 real pages */
 const Cascade3DScene = ({ f }: { f: number }) => {
   return (
-    <StudioCanvas>
+    <StudioCanvas bg={stageBg}>
       <div style={{ position: 'absolute', inset: 0, perspective: 1600 }}>
         {brand.pages.map((src, i) => {
           const p = spring({ frame: Math.max(0, f - i * 5), fps: FPS, config: { damping: 14, mass: 0.6, stiffness: 170 } });
@@ -362,7 +366,7 @@ const MobileDesktop3DScene = ({ f, len }: { f: number; len: number }) => {
   const float = interpolate(f, [0, len], [6, -8]);
 
   return (
-    <StudioCanvas>
+    <StudioCanvas bg={stageBg}>
       <div
         style={{
           position: 'absolute',
