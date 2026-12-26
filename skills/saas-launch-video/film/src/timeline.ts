@@ -1,4 +1,4 @@
-// Super fast-paced 20.6-second timeline (60 fps) with 17 kinetic & 3D product beats.
+// Super fast-paced 21.2-second timeline (60 fps) with 18 kinetic & 3D product beats.
 export const FPS = 60;
 
 const cutsSec = [
@@ -15,13 +15,14 @@ const cutsSec = [
   { id: 'whip5', at: 11.25 },
   { id: 'whip6', at: 12.4 },
   { id: 'cascade3D', at: 13.55 },
-  { id: 'filmstrip3D', at: 15.35 },
-  { id: 'mobileDesktop3D', at: 17.15 },
-  { id: 'accentBeat', at: 18.75 },
-  { id: 'finale', at: 19.45 },
+  { id: 'filmstrip3D', at: 15.25 },
+  { id: 'mobileDesktop3D', at: 16.95 },
+  { id: 'endCards', at: 18.55 },
+  { id: 'accentBeat', at: 19.35 },
+  { id: 'finale', at: 20.05 },
 ] as const;
 
-export const DURATION_SEC = 20.6;
+export const DURATION_SEC = 21.3;
 export const TOTAL_FRAMES = Math.round(DURATION_SEC * FPS);
 
 export type SceneId = (typeof cutsSec)[number]['id'];

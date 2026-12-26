@@ -1,4 +1,4 @@
-// Generates out/sheet.png with representative frames from all 17 scenes. Requires ffmpeg.
+// Generates out/sheet.png with representative frames from all 18 scenes. Requires ffmpeg.
 import { execFileSync } from 'node:child_process';
 import { cuts } from '../src/timeline.ts';
 

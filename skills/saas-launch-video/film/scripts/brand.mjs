@@ -327,8 +327,13 @@ const brandJson = {
   fonts: { display: info.h1Font || 'Inter', body: info.bodyFont || 'Inter', weight: 600, faces: [] },
   headline: headline.slice(0, 64),
   subheadline: (info.description || headline).slice(0, 120),
-  accentLine: `Curated for ${domain}`,
-  routeLabels: capturedLabels,
+  accentLine: `Built for ${domain}`,
+  demoBenefits: {
+    hero: headline.slice(0, 46),
+    search: 'Find the right tool in seconds.',
+    grid: 'Compare specs, pricing & support.',
+  },
+  pageBenefits: capturedLabels.map((l) => `Explore ${l} with verified specs.`),
   pages,
   zooms: {
     search: { scale: 1.44, x: 190, y: 145 },

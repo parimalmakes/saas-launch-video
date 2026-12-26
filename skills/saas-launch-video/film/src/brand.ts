@@ -37,7 +37,12 @@ export interface BrandConfig {
   headline: string;
   subheadline: string;
   accentLine: string;
-  routeLabels: string[];
+  demoBenefits: {
+    hero: string;
+    search: string;
+    grid: string;
+  };
+  pageBenefits: string[];
   pages: string[];
   zooms: {
     search: ZoomTarget;
@@ -53,21 +58,6 @@ export const mediaFile = (name: string) => staticFile(`brand/${name}`);
 
 export const fontStack = (family: string) =>
   `"${family}", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-
-export function hexToRgb(hex: string): [number, number, number] {
-  const clean = hex.replace('#', '');
-  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
-  const n = parseInt(full.slice(0, 6), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-export function mixWithWhite(hex: string, ratio: number): string {
-  const [r, g, b] = hexToRgb(hex);
-  const mr = Math.round(255 * (1 - ratio) + r * ratio);
-  const mg = Math.round(255 * (1 - ratio) + g * ratio);
-  const mb = Math.round(255 * (1 - ratio) + b * ratio);
-  return `rgb(${mr}, ${mg}, ${mb})`;
-}
 
 let fontsLoaded = false;
 export function loadBrandFonts() {
