@@ -51,6 +51,11 @@ const recContext = await browser.newContext({
   colorScheme: mode,
   recordVideo: { dir: TMP_VIDEO, size: DESK },
 });
+await recContext.addInitScript((m) => {
+  try {
+    localStorage.setItem('macindex-ui-v1', JSON.stringify({ state: { theme: m }, version: 0 }));
+  } catch {}
+}, mode);
 const recStart = Date.now();
 const page = await recContext.newPage();
 page.on('response', async (r) => {
@@ -223,6 +228,11 @@ rmSync(TMP_VIDEO, { recursive: true, force: true });
 
 // 2. Explore up to 3 additional internal pages in clean HiDPI context
 const shotCtx = await browser.newContext({ viewport: DESK, deviceScaleFactor: 2, colorScheme: mode });
+await shotCtx.addInitScript((m) => {
+  try {
+    localStorage.setItem('macindex-ui-v1', JSON.stringify({ state: { theme: m }, version: 0 }));
+  } catch {}
+}, mode);
 const shotPage = await shotCtx.newPage();
 const capturedLabels = [];
 const targetRoutes = info.routes.slice(0, 3);
@@ -276,6 +286,11 @@ if (info.iconUrl) {
 
 // 3. Mobile screenshot in chosen mode
 const phoneCtx = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 2, isMobile: true, colorScheme: mode });
+await phoneCtx.addInitScript((m) => {
+  try {
+    localStorage.setItem('macindex-ui-v1', JSON.stringify({ state: { theme: m }, version: 0 }));
+  } catch {}
+}, mode);
 const phonePage = await phoneCtx.newPage();
 await phonePage.goto(site.href, { waitUntil: 'load', timeout: 35_000 });
 await phonePage.waitForTimeout(1400);

@@ -4,12 +4,12 @@ An open-source AI agent skill that turns any SaaS or product URL into a **fast-p
 
 ## Preview
 
-Generated directly from **[MacIndex](https://macindex.app)** using a single prompt:
+Generated directly from **[MacIndex](https://macindex.app)** in both **Dark Mode** and **Light Mode**:
 
-| MacIndex (`https://macindex.app`) |
-| --- |
-| ![MacIndex Launch Video Preview](examples/macindex-launch.gif) |
-| [Watch Full 60fps 1080p MP4](examples/macindex-launch.mp4) |
+| Dark Mode (`--mode=dark`) | Light Mode (`--mode=light`) |
+| --- | --- |
+| ![MacIndex Dark Mode Preview](examples/macindex-launch.gif) | ![MacIndex Light Mode Preview](examples/macindex-launch-light.gif) |
+| [Watch Full 60fps 1080p MP4](examples/macindex-launch.mp4) | [Watch Full 60fps 1080p MP4](examples/macindex-launch-light.mp4) |
 
 ## What Makes It Different
 
