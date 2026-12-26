@@ -3,7 +3,6 @@ import {
   AbsoluteFill,
   Audio,
   Composition,
-  Easing,
   Img,
   OffthreadVideo,
   Sequence,
@@ -11,7 +10,7 @@ import {
   spring,
   useCurrentFrame,
 } from 'remotion';
-import { brand, fontStack, loadBrandFonts, mediaFile } from './brand';
+import { brand, fontStack, hexToRgb, loadBrandFonts, mediaFile, mixWithWhite } from './brand';
 import { FPS, TOTAL_FRAMES, cuts, type SceneId } from './timeline';
 
 const W = 1920;
@@ -19,18 +18,16 @@ const H = 1080;
 const isLight = brand.mode === 'light';
 const t = brand.theme;
 
-const studioBg = isLight ? '#f5f5f7' : '#08080a';
-// High-contrast stage behind product windows so the UI surface pops cleanly in both modes
-const stageBg = isLight
-  ? 'linear-gradient(145deg, #d3d5de 0%, #bec1ce 52%, #cbced8 100%)'
-  : 'linear-gradient(145deg, #22232b 0%, #16161c 55%, #1e1f26 100%)';
+const [ar, ag, ab] = hexToRgb(t.accent);
+const [er, eg, eb] = hexToRgb(t.accentEnd || t.accent);
+
 const studioInk = isLight ? '#111113' : '#f4f4f6';
 const studioMuted = isLight ? '#52525b' : '#a1a1aa';
-const chromeBg = isLight ? '#e8e8ec' : '#1b1b20';
-const frameBorder = isLight ? 'rgba(12,12,14,0.22)' : 'rgba(255,255,255,0.22)';
+const chromeBg = isLight ? '#f0ece9' : '#18161a';
+const frameBorder = isLight ? `rgba(${ar},${ag},${ab},0.22)` : `rgba(255,255,255,0.18)`;
 const shadow3D = isLight
-  ? '0 55px 110px -18px rgba(15,15,28,0.38), 0 20px 44px -12px rgba(15,15,28,0.22), 0 0 0 1px rgba(255,255,255,0.75)'
-  : '0 60px 130px -15px rgba(0,0,0,0.92), 0 22px 48px -12px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.18)';
+  ? `0 50px 110px -18px rgba(${Math.round(ar * 0.3)},${Math.round(ag * 0.2)},${Math.round(ab * 0.2)},0.28), 0 18px 40px -12px rgba(15,15,20,0.16), 0 0 0 1px rgba(255,255,255,0.85)`
+  : `0 60px 130px -15px rgba(0,0,0,0.92), 0 0 80px -20px rgba(${ar},${ag},${ab},0.28), inset 0 1px 0 rgba(255,255,255,0.18)`;
 
 const displayStyle = (size: number, color = studioInk): CSSProperties => ({
   fontFamily: fontStack(brand.fonts.display),
@@ -64,8 +61,50 @@ const LogoMark = ({ size = 84, style }: { size?: number; style?: CSSProperties }
   />
 );
 
-const StudioCanvas = ({ bg = studioBg, children }: { bg?: string; children?: ReactNode }) => (
-  <AbsoluteFill style={{ background: bg, overflow: 'hidden' }}>{children}</AbsoluteFill>
+/** Brand-inspired living studio backdrop: warm/cool tinted from the product's own accent palette. */
+const BrandBackdrop = ({ frame, solid }: { frame: number; solid?: string }) => {
+  if (solid) return <AbsoluteFill style={{ background: solid }} />;
+
+  const driftX = Math.sin(frame / 75) * 8;
+  const driftY = Math.cos(frame / 90) * 6;
+
+  if (isLight) {
+    const p1 = mixWithWhite(t.accent, 0.08);
+    const p2 = mixWithWhite(t.accent, 0.16);
+    const p3 = mixWithWhite(t.accentEnd || t.accent, 0.24);
+    return (
+      <AbsoluteFill
+        style={{
+          background: `linear-gradient(135deg, ${p1} 0%, ${p2} 50%, ${p3} 100%)`,
+          backgroundImage: `
+            radial-gradient(ellipse 65% 55% at ${22 + driftX}% ${18 + driftY}%, rgba(${ar},${ag},${ab},0.22), transparent 62%),
+            radial-gradient(ellipse 60% 55% at ${80 - driftX}% ${84 - driftY}%, rgba(${er},${eg},${eb},0.26), transparent 62%),
+            linear-gradient(135deg, ${p1} 0%, ${p2} 50%, ${p3} 100%)
+          `,
+        }}
+      />
+    );
+  }
+
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: '#09080b',
+        backgroundImage: `
+          radial-gradient(ellipse 68% 58% at ${20 + driftX}% ${16 + driftY}%, rgba(${ar},${ag},${ab},0.32), transparent 62%),
+          radial-gradient(ellipse 62% 55% at ${82 - driftX}% ${85 - driftY}%, rgba(${er},${eg},${eb},0.24), transparent 62%),
+          linear-gradient(140deg, #0b090d 0%, #151013 50%, #0d0a0c 100%)
+        `,
+      }}
+    />
+  );
+};
+
+const Stage = ({ frame, solid, children }: { frame: number; solid?: string; children?: ReactNode }) => (
+  <AbsoluteFill style={{ overflow: 'hidden' }}>
+    <BrandBackdrop frame={frame} solid={solid} />
+    {children}
+  </AbsoluteFill>
 );
 
 const WindowChrome = ({ title }: { title: string }) => (
@@ -92,24 +131,24 @@ const WindowChrome = ({ title }: { title: string }) => (
 );
 
 const RoutePill = ({ label, f, len }: { label: string; f: number; len: number }) => {
-  const s = spring({ frame: f, fps: FPS, config: { damping: 14, stiffness: 180 } });
-  const op = interpolate(f, [0, 8, len - 8, len], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const s = spring({ frame: f, fps: FPS, config: { damping: 14, stiffness: 200 } });
+  const op = interpolate(f, [0, 7, len - 7, len], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
     <div
       style={{
         position: 'absolute',
         left: 96,
-        bottom: 36,
+        bottom: 34,
         opacity: op,
-        transform: `translateY(${(1 - s) * 18}px)`,
+        transform: `translateY(${(1 - s) * 16}px)`,
         display: 'flex',
         alignItems: 'center',
         gap: 10,
         padding: '10px 20px',
         borderRadius: 999,
-        background: isLight ? 'rgba(255,255,255,0.92)' : 'rgba(20,20,24,0.92)',
+        background: isLight ? 'rgba(255,255,255,0.95)' : 'rgba(20,18,22,0.94)',
         border: `1px solid ${frameBorder}`,
-        boxShadow: '0 12px 30px rgba(0,0,0,0.2)',
+        boxShadow: '0 14px 34px rgba(0,0,0,0.22)',
       }}
     >
       <div style={{ width: 8, height: 8, borderRadius: 4, background: t.accent }} />
@@ -119,10 +158,10 @@ const RoutePill = ({ label, f, len }: { label: string; f: number; len: number })
 };
 
 /** Beat 1: Snappy logo + name slam */
-const SlamScene = ({ f }: { f: number }) => {
-  const s = spring({ frame: f, fps: FPS, config: { damping: 11, mass: 0.55, stiffness: 220 } });
+const SlamScene = ({ frame, f }: { frame: number; f: number }) => {
+  const s = spring({ frame: f, fps: FPS, config: { damping: 11, mass: 0.5, stiffness: 230 } });
   return (
-    <StudioCanvas>
+    <Stage frame={frame}>
       <div
         style={{
           position: 'absolute',
@@ -131,22 +170,22 @@ const SlamScene = ({ f }: { f: number }) => {
           alignItems: 'center',
           justifyContent: 'center',
           gap: 28,
-          transform: `scale(${interpolate(s, [0, 1], [0.76, 1])})`,
+          transform: `scale(${interpolate(s, [0, 1], [0.74, 1])})`,
           opacity: interpolate(f, [0, 5], [0, 1], { extrapolateRight: 'clamp' }),
         }}
       >
-        <LogoMark size={112} />
-        <span style={displayStyle(96)}>{brand.name}</span>
+        <LogoMark size={116} />
+        <span style={displayStyle(98)}>{brand.name}</span>
       </div>
-    </StudioCanvas>
+    </Stage>
   );
 };
 
 /** Beat 2: Kinetic word-by-word headline reveal */
-const KineticHeadlineScene = ({ f }: { f: number }) => {
+const KineticHeadlineScene = ({ frame, f }: { frame: number; f: number }) => {
   const words = brand.headline.split(' ');
   return (
-    <StudioCanvas>
+    <Stage frame={frame}>
       <div
         style={{
           position: 'absolute',
@@ -160,13 +199,13 @@ const KineticHeadlineScene = ({ f }: { f: number }) => {
         }}
       >
         {words.map((w, i) => {
-          const p = spring({ frame: Math.max(0, f - i * 3), fps: FPS, config: { damping: 13, mass: 0.5, stiffness: 210 } });
-          const isLastTwo = i >= words.length - 2;
+          const p = spring({ frame: Math.max(0, f - i * 3), fps: FPS, config: { damping: 13, mass: 0.5, stiffness: 220 } });
+          const isHighlight = i >= words.length - 2;
           return (
             <span
               key={`${w}-${i}`}
               style={{
-                ...displayStyle(82, isLastTwo ? t.accent : studioInk),
+                ...displayStyle(82, isHighlight ? t.accent : studioInk),
                 opacity: p,
                 transform: `translateY(${(1 - p) * 28}px)`,
                 display: 'inline-block',
@@ -177,42 +216,43 @@ const KineticHeadlineScene = ({ f }: { f: number }) => {
           );
         })}
       </div>
-    </StudioCanvas>
+    </Stage>
   );
 };
 
-/** Beat 3: Rapid 3-page flash cut teasing the whole product */
-const RapidFlashScene = ({ f, len }: { f: number; len: number }) => {
-  const step = Math.min(2, Math.floor((f / len) * 3));
-  const src = brand.pages[step] || brand.pages[0];
+/** Beat 3: Rapid 6-page montage flash cut */
+const RapidMontageScene = ({ frame, f, len }: { frame: number; f: number; len: number }) => {
+  const count = Math.min(6, brand.pages.length);
+  const idx = Math.min(count - 1, Math.floor((f / len) * count));
+  const src = brand.pages[idx] || brand.pages[0];
   return (
-    <StudioCanvas bg={stageBg}>
+    <Stage frame={frame}>
       <div
         style={{
           position: 'absolute',
-          inset: 48,
+          inset: 52,
           borderRadius: 22,
           overflow: 'hidden',
           border: `1px solid ${frameBorder}`,
           boxShadow: shadow3D,
-          transform: `scale(${1 + step * 0.03})`,
+          transform: `scale(${1 + idx * 0.025})`,
         }}
       >
         <Img src={mediaFile(src)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }} />
       </div>
-    </StudioCanvas>
+    </Stage>
   );
 };
 
-/** Beats 4 & 5: Live 3D browser demo + snap-zoom into real search/interaction */
+/** Beats 4, 5, 6: Continuous live 3D browser demo + dual snap-zooms */
 const LiveDemo3D = ({
   frame,
-  isZoom,
+  beat,
   f,
   len,
 }: {
   frame: number;
-  isZoom: boolean;
+  beat: 'hero3D' | 'snapZoom1' | 'snapZoom2';
   f: number;
   len: number;
 }) => {
@@ -224,23 +264,32 @@ const LiveDemo3D = ({
   let rotY = 0;
   let tx = 0;
   let ty = 0;
+  let label = brand.domain;
 
-  if (!isZoom) {
-    const enter = spring({ frame: f, fps: FPS, config: { damping: 13, mass: 0.65, stiffness: 170 } });
-    scale = interpolate(enter, [0, 1], [0.84, 1.0]);
+  if (beat === 'hero3D') {
+    const enter = spring({ frame: f, fps: FPS, config: { damping: 13, mass: 0.6, stiffness: 175 } });
+    scale = interpolate(enter, [0, 1], [0.82, 1.0]);
     rotX = interpolate(enter, [0, 1], [16, 2]);
     rotY = interpolate(enter, [0, 1], [-14, -2]);
-  } else {
-    const zoom = spring({ frame: f, fps: FPS, config: { damping: 14, mass: 0.6, stiffness: 160 } });
+  } else if (beat === 'snapZoom1') {
+    const zoom = spring({ frame: f, fps: FPS, config: { damping: 13, mass: 0.55, stiffness: 170 } });
     scale = interpolate(zoom, [0, 1], [1.0, brand.zooms.search.scale]);
     rotX = interpolate(zoom, [0, 1], [2, 0]);
     rotY = interpolate(zoom, [0, 1], [-2, 4]);
     tx = interpolate(zoom, [0, 1], [0, brand.zooms.search.x]);
     ty = interpolate(zoom, [0, 1], [0, brand.zooms.search.y]);
+    label = 'Live search & filtering';
+  } else {
+    const pan = spring({ frame: f, fps: FPS, config: { damping: 14, mass: 0.6, stiffness: 165 } });
+    scale = interpolate(pan, [0, 1], [brand.zooms.search.scale, brand.zooms.grid.scale]);
+    rotY = interpolate(pan, [0, 1], [4, -3]);
+    tx = interpolate(pan, [0, 1], [brand.zooms.search.x, brand.zooms.grid.x]);
+    ty = interpolate(pan, [0, 1], [brand.zooms.search.y, brand.zooms.grid.y]);
+    label = 'Verified native specs';
   }
 
   return (
-    <StudioCanvas bg={stageBg}>
+    <Stage frame={frame}>
       <div style={{ position: 'absolute', inset: 0, perspective: 1400, display: 'grid', placeItems: 'center' }}>
         <div
           style={{
@@ -266,33 +315,35 @@ const LiveDemo3D = ({
           />
         </div>
       </div>
-      <RoutePill label={isZoom ? 'Live search & filtering' : brand.domain} f={f} len={len} />
-    </StudioCanvas>
+      <RoutePill label={label} f={f} len={len} />
+    </Stage>
   );
 };
 
-/** Beats 6, 7, 8: Whip-pan 3D transitions across explored internal pages */
+/** Beats 7–12: Fast whip-pan 3D transitions across 6 explored internal pages */
 const RouteWhipScene = ({
+  frame,
   pageIndex,
-  label,
   dir,
   f,
   len,
 }: {
-  pageIndex: 1 | 2 | 3;
-  label: string;
+  frame: number;
+  pageIndex: number;
   dir: 1 | -1;
   f: number;
   len: number;
 }) => {
-  const enter = spring({ frame: f, fps: FPS, config: { damping: 14, mass: 0.55, stiffness: 190 } });
-  const slideX = interpolate(enter, [0, 1], [dir * 420, 0]);
-  const rotY = interpolate(enter, [0, 1], [dir * 16, dir * -2]);
+  const enter = spring({ frame: f, fps: FPS, config: { damping: 13, mass: 0.5, stiffness: 210 } });
+  const slideX = interpolate(enter, [0, 1], [dir * 460, 0]);
+  const rotY = interpolate(enter, [0, 1], [dir * 18, dir * -2]);
   const rotX = interpolate(f, [0, len], [5, 0], { extrapolateRight: 'clamp' });
   const driftZoom = interpolate(f, [0, len], [1.02, 1.12], { extrapolateRight: 'clamp' });
+  const src = brand.pages[pageIndex] || brand.pages[pageIndex % brand.pages.length];
+  const label = brand.routeLabels[pageIndex - 1] || 'Explore';
 
   return (
-    <StudioCanvas bg={stageBg}>
+    <Stage frame={frame}>
       <div style={{ position: 'absolute', inset: 0, perspective: 1400, display: 'grid', placeItems: 'center' }}>
         <div
           style={{
@@ -308,39 +359,37 @@ const RouteWhipScene = ({
             transform: `translateX(${slideX}px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(${driftZoom})`,
           }}
         >
-          <WindowChrome title={`${brand.domain}`} />
-          <Img
-            src={mediaFile(brand.pages[pageIndex])}
-            style={{ width: '100%', height: 858, objectFit: 'cover', objectPosition: 'top' }}
-          />
+          <WindowChrome title={brand.domain} />
+          <Img src={mediaFile(src)} style={{ width: '100%', height: 858, objectFit: 'cover', objectPosition: 'top' }} />
         </div>
       </div>
       <RoutePill label={label} f={f} len={len} />
-    </StudioCanvas>
+    </Stage>
   );
 };
 
-/** Beat 9: 3D cascading fan-out of 4 real pages */
-const Cascade3DScene = ({ f }: { f: number }) => {
+/** Beat 13: 3D cascading fan-out of 6 real pages */
+const Cascade3DScene = ({ frame, f }: { frame: number; f: number }) => {
+  const slice = brand.pages.slice(0, 6);
   return (
-    <StudioCanvas bg={stageBg}>
+    <Stage frame={frame}>
       <div style={{ position: 'absolute', inset: 0, perspective: 1600 }}>
-        {brand.pages.map((src, i) => {
-          const p = spring({ frame: Math.max(0, f - i * 5), fps: FPS, config: { damping: 14, mass: 0.6, stiffness: 170 } });
-          const x = -280 + i * 210;
-          const y = -70 + i * 50;
-          const rotY = -14 + i * 3;
+        {slice.map((src, i) => {
+          const p = spring({ frame: Math.max(0, f - i * 4), fps: FPS, config: { damping: 14, mass: 0.55, stiffness: 185 } });
+          const x = -360 + i * 145;
+          const y = -95 + i * 38;
+          const rotY = -16 + i * 2.5;
           return (
             <div
-              key={src}
+              key={`${src}-${i}`}
               style={{
                 position: 'absolute',
                 left: '50%',
                 top: '50%',
-                width: 960,
-                height: 600,
-                marginLeft: -480,
-                marginTop: -300,
+                width: 920,
+                height: 575,
+                marginLeft: -460,
+                marginTop: -288,
                 borderRadius: 18,
                 overflow: 'hidden',
                 border: `1px solid ${frameBorder}`,
@@ -354,19 +403,75 @@ const Cascade3DScene = ({ f }: { f: number }) => {
           );
         })}
       </div>
-    </StudioCanvas>
+    </Stage>
   );
 };
 
-/** Beat 10: Desktop + iPhone 3D hardware duo */
-const MobileDesktop3DScene = ({ f, len }: { f: number; len: number }) => {
-  const enter = spring({ frame: f, fps: FPS, config: { damping: 15, mass: 0.6, stiffness: 170 } });
+/** Beat 14: Dual opposing angled 3D filmstrips of all captured pages */
+const Filmstrip3DScene = ({ frame, f, len }: { frame: number; f: number; len: number }) => {
+  const shift1 = interpolate(f, [0, len], [40, -340]);
+  const shift2 = interpolate(f, [0, len], [-340, 40]);
+  const strip = [...brand.pages, ...brand.pages];
+
+  return (
+    <Stage frame={frame}>
+      <div
+        style={{
+          position: 'absolute',
+          inset: -80,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          gap: 36,
+          transform: 'rotate(-6deg) scale(1.06)',
+        }}
+      >
+        <div style={{ display: 'flex', gap: 28, transform: `translateX(${shift1}px)` }}>
+          {strip.map((s, i) => (
+            <Img
+              key={`t-${i}`}
+              src={mediaFile(s)}
+              style={{
+                width: 680,
+                height: 425,
+                objectFit: 'cover',
+                borderRadius: 18,
+                border: `1px solid ${frameBorder}`,
+                boxShadow: shadow3D,
+              }}
+            />
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 28, transform: `translateX(${shift2}px)` }}>
+          {strip.map((s, i) => (
+            <Img
+              key={`b-${i}`}
+              src={mediaFile(s)}
+              style={{
+                width: 680,
+                height: 425,
+                objectFit: 'cover',
+                borderRadius: 18,
+                border: `1px solid ${frameBorder}`,
+                boxShadow: shadow3D,
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    </Stage>
+  );
+};
+
+/** Beat 15: Desktop + iPhone 3D hardware duo */
+const MobileDesktop3DScene = ({ frame, f, len }: { frame: number; f: number; len: number }) => {
+  const enter = spring({ frame: f, fps: FPS, config: { damping: 14, mass: 0.55, stiffness: 185 } });
   const deskX = interpolate(enter, [0, 1], [-180, 0]);
   const phoneX = interpolate(enter, [0, 1], [180, 0]);
   const float = interpolate(f, [0, len], [6, -8]);
 
   return (
-    <StudioCanvas bg={stageBg}>
+    <Stage frame={frame}>
       <div
         style={{
           position: 'absolute',
@@ -385,7 +490,7 @@ const MobileDesktop3DScene = ({ f, len }: { f: number; len: number }) => {
         }}
       >
         <WindowChrome title={brand.domain} />
-        <Img src={mediaFile(brand.pages[1])} style={{ width: '100%', height: 788, objectFit: 'cover', objectPosition: 'top' }} />
+        <Img src={mediaFile(brand.pages[1] || brand.pages[0])} style={{ width: '100%', height: 788, objectFit: 'cover', objectPosition: 'top' }} />
       </div>
 
       <div
@@ -418,15 +523,16 @@ const MobileDesktop3DScene = ({ f, len }: { f: number; len: number }) => {
           />
         </div>
       </div>
-    </StudioCanvas>
+    </Stage>
   );
 };
 
-/** Beat 11: High-energy full-bleed accent beat */
-const AccentBeatScene = ({ f }: { f: number }) => {
-  const s = spring({ frame: f, fps: FPS, config: { damping: 12, mass: 0.5, stiffness: 210 } });
+/** Beat 16: Full-bleed brand gradient beat */
+const AccentBeatScene = ({ frame, f }: { frame: number; f: number }) => {
+  const s = spring({ frame: f, fps: FPS, config: { damping: 12, mass: 0.5, stiffness: 220 } });
+  const grad = `linear-gradient(135deg, ${t.accent} 0%, ${t.accentEnd || t.accent} 100%)`;
   return (
-    <StudioCanvas bg={t.accent}>
+    <Stage frame={frame} solid={grad}>
       <div
         style={{
           position: 'absolute',
@@ -435,21 +541,21 @@ const AccentBeatScene = ({ f }: { f: number }) => {
           alignItems: 'center',
           justifyContent: 'center',
           gap: 28,
-          transform: `scale(${interpolate(s, [0, 1], [0.88, 1])})`,
+          transform: `scale(${interpolate(s, [0, 1], [0.86, 1])})`,
         }}
       >
         <LogoMark size={108} style={{ boxShadow: '0 16px 40px rgba(0,0,0,0.25)' }} />
         <span style={displayStyle(88, t.onAccent)}>{brand.accentLine}</span>
       </div>
-    </StudioCanvas>
+    </Stage>
   );
 };
 
-/** Beat 12: Crisp studio end card */
-const FinaleScene = ({ f }: { f: number }) => {
-  const s = spring({ frame: f, fps: FPS, config: { damping: 16, stiffness: 160 } });
+/** Beat 17: Crisp studio end card */
+const FinaleScene = ({ frame, f }: { frame: number; f: number }) => {
+  const s = spring({ frame: f, fps: FPS, config: { damping: 15, stiffness: 170 } });
   return (
-    <StudioCanvas>
+    <Stage frame={frame}>
       <div
         style={{
           position: 'absolute',
@@ -474,14 +580,15 @@ const FinaleScene = ({ f }: { f: number }) => {
             marginTop: 8,
             padding: '16px 40px',
             borderRadius: 999,
-            background: t.accent,
+            background: `linear-gradient(135deg, ${t.accent} 0%, ${t.accentEnd || t.accent} 100%)`,
+            boxShadow: `0 16px 40px -8px rgba(${ar},${ag},${ab},0.5)`,
             ...bodyStyle(26, t.onAccent, 600),
           }}
         >
           {brand.cta}
         </div>
       </div>
-    </StudioCanvas>
+    </Stage>
   );
 };
 
@@ -492,29 +599,37 @@ export const LaunchFilm = () => {
   const renderScene = (id: SceneId, f: number, len: number) => {
     switch (id) {
       case 'slam':
-        return <SlamScene f={f} />;
+        return <SlamScene frame={frame} f={f} />;
       case 'kineticHeadline':
-        return <KineticHeadlineScene f={f} />;
-      case 'rapidFlash':
-        return <RapidFlashScene f={f} len={len} />;
+        return <KineticHeadlineScene frame={frame} f={f} />;
+      case 'rapidMontage':
+        return <RapidMontageScene frame={frame} f={f} len={len} />;
       case 'hero3D':
-        return <LiveDemo3D frame={frame} isZoom={false} f={f} len={len} />;
-      case 'snapZoomSearch':
-        return <LiveDemo3D frame={frame} isZoom={true} f={f} len={len} />;
-      case 'routeWhip1':
-        return <RouteWhipScene pageIndex={1} label={brand.routeLabels[0]} dir={1} f={f} len={len} />;
-      case 'routeWhip2':
-        return <RouteWhipScene pageIndex={2} label={brand.routeLabels[1]} dir={-1} f={f} len={len} />;
-      case 'routeWhip3':
-        return <RouteWhipScene pageIndex={3} label={brand.routeLabels[2]} dir={1} f={f} len={len} />;
+      case 'snapZoom1':
+      case 'snapZoom2':
+        return <LiveDemo3D frame={frame} beat={id} f={f} len={len} />;
+      case 'whip1':
+        return <RouteWhipScene frame={frame} pageIndex={1} dir={1} f={f} len={len} />;
+      case 'whip2':
+        return <RouteWhipScene frame={frame} pageIndex={2} dir={-1} f={f} len={len} />;
+      case 'whip3':
+        return <RouteWhipScene frame={frame} pageIndex={3} dir={1} f={f} len={len} />;
+      case 'whip4':
+        return <RouteWhipScene frame={frame} pageIndex={4} dir={-1} f={f} len={len} />;
+      case 'whip5':
+        return <RouteWhipScene frame={frame} pageIndex={5} dir={1} f={f} len={len} />;
+      case 'whip6':
+        return <RouteWhipScene frame={frame} pageIndex={6} dir={-1} f={f} len={len} />;
       case 'cascade3D':
-        return <Cascade3DScene f={f} />;
+        return <Cascade3DScene frame={frame} f={f} />;
+      case 'filmstrip3D':
+        return <Filmstrip3DScene frame={frame} f={f} len={len} />;
       case 'mobileDesktop3D':
-        return <MobileDesktop3DScene f={f} len={len} />;
+        return <MobileDesktop3DScene frame={frame} f={f} len={len} />;
       case 'accentBeat':
-        return <AccentBeatScene f={f} />;
+        return <AccentBeatScene frame={frame} f={f} />;
       case 'finale':
-        return <FinaleScene f={f} />;
+        return <FinaleScene frame={frame} f={f} />;
     }
   };
 

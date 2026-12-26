@@ -1,4 +1,4 @@
-// Multi-page brand & live demo extractor with --mode=light|dark support.
+// Multi-page brand & live demo extractor (up to 7 pages + demo.mp4 + phone.png) with --mode=light|dark.
 // Usage: node scripts/brand.mjs https://example.com [--mode=dark|light]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,6 +27,12 @@ if (!status.path) throw new Error(`Remotion has no browser to use: ${status.type
 const browser = await chromium.launch({ executablePath: status.path });
 const styles = new Map();
 
+const initScript = (m) => {
+  try {
+    localStorage.setItem('macindex-ui-v1', JSON.stringify({ state: { theme: m }, version: 0 }));
+  } catch {}
+};
+
 const applyThemeHint = async (page) => {
   await page.evaluate((m) => {
     document.documentElement.dataset.theme = m;
@@ -51,11 +57,7 @@ const recContext = await browser.newContext({
   colorScheme: mode,
   recordVideo: { dir: TMP_VIDEO, size: DESK },
 });
-await recContext.addInitScript((m) => {
-  try {
-    localStorage.setItem('macindex-ui-v1', JSON.stringify({ state: { theme: m }, version: 0 }));
-  } catch {}
-}, mode);
+await recContext.addInitScript(initScript, mode);
 const recStart = Date.now();
 const page = await recContext.newPage();
 page.on('response', async (r) => {
@@ -83,25 +85,32 @@ await page.waitForTimeout(1000);
 // Capture page-0.png (home hero)
 await page.screenshot({ path: `${DIR}/page-0.png` });
 
-// Smooth scroll down
-for (let step = 0; step < 12; step++) {
+// Smooth scroll down to showcase live directory/content
+for (let step = 0; step < 16; step++) {
   await page.mouse.wheel(0, 65);
   await page.waitForTimeout(55);
 }
-await page.waitForTimeout(600);
+await page.waitForTimeout(700);
 
 // Interact with search input if present
 const searchInput = page.locator('input[type="search"], input[placeholder*="search" i]').first();
 if (await searchInput.count()) {
   await searchInput.click().catch(() => {});
   await page.waitForTimeout(300);
-  await page.keyboard.type('mac', { delay: 110 }).catch(() => {});
-  await page.waitForTimeout(1200);
+  await page.keyboard.type('notch', { delay: 110 }).catch(() => {});
+  await page.waitForTimeout(1400);
   await page.keyboard.press('Escape').catch(() => {});
   await page.waitForTimeout(300);
 }
 
-// Extract internal links & site info
+// Smooth scroll further for snapZoom2
+for (let step = 0; step < 12; step++) {
+  await page.mouse.wheel(0, 75);
+  await page.waitForTimeout(55);
+}
+await page.waitForTimeout(800);
+
+// Extract internal links (including app/detail pages + nav routes) & theme tokens
 const info = await page.evaluate((m) => {
   const clean = (s) => (s ?? '').split(/\s+/).join(' ').trim();
   const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
@@ -147,7 +156,7 @@ const info = await page.evaluate((m) => {
   const card = vars['--card'] || vars['--surface-card'] || (isDark ? '#18181b' : '#ffffff');
   const surface = vars['--muted'] || vars['--secondary'] || (isDark ? '#27272a' : '#ededf0');
   const muted = vars['--muted-foreground'] || (isDark ? '#a1a1aa' : '#52525b');
-  const border = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(12,12,14,0.1)';
+  const border = isDark ? 'rgba(255,255,255,0.14)' : 'rgba(12,12,14,0.12)';
 
   const candidates = [vars['--primary'], vars['--signal'], vars['--brand'], vars['--ring']].filter(Boolean);
   for (const el of document.querySelectorAll('a, button')) {
@@ -160,27 +169,38 @@ const info = await page.evaluate((m) => {
     return Math.max(r, g, b) - Math.min(r, g, b);
   };
   const accent = candidates.find((c) => sat(c) > 0.25) || '#ff5722';
+  const accentEnd = vars['--primary-end'] || vars['--signal-hover'] || accent;
   const onAccent = lum(accent) > 0.45 ? '#111113' : '#ffffff';
 
   const skipPattern = /\/(login|auth|privacy|terms|refund|sitemap|ai\.txt|llms|api\/)/i;
-  const links = [...document.querySelectorAll('a[href]')]
+  const allLinks = [...document.querySelectorAll('a[href]')]
     .map((a) => {
       try {
         const u = new URL(a.href, location.origin);
-        return { href: u.href, path: u.pathname, label: clean(a.innerText) };
+        return { href: u.href, path: u.pathname, label: clean(a.innerText).split('\n')[0].slice(0, 28) };
       } catch {
         return null;
       }
     })
     .filter((l) => l && l.href.startsWith(location.origin) && l.path !== '/' && !skipPattern.test(l.path));
 
+  // Prioritize diverse routes: 1-2 nav/directory routes, 1-2 detail pages (/apps/...), deals/compare/pricing
   const seenPaths = new Set();
   const routes = [];
-  for (const l of links) {
-    if (!seenPaths.has(l.path)) {
-      seenPaths.add(l.path);
-      routes.push(l);
-    }
+  const pushUnique = (l) => {
+    if (!l || seenPaths.has(l.path)) return;
+    seenPaths.add(l.path);
+    routes.push(l);
+  };
+
+  const detailLink = allLinks.find((l) => /\/(apps|product|item|tool)\//i.test(l.path));
+  const compareLink = allLinks.find((l) => /\/(compare|alternatives)\b/i.test(l.path));
+  const dealsLink = allLinks.find((l) => /\/(deals|pricing|homebrew|open-source)\b/i.test(l.path));
+  if (detailLink) pushUnique(detailLink);
+  if (compareLink) pushUnique(compareLink);
+  if (dealsLink) pushUnique(dealsLink);
+  for (const l of allLinks) {
+    pushUnique(l);
     if (routes.length >= 6) break;
   }
 
@@ -200,7 +220,7 @@ const info = await page.evaluate((m) => {
     description,
     h1,
     routes,
-    theme: { dark: isDark, background, card, surface, ink, muted, border, accent, onAccent },
+    theme: { dark: isDark, background, card, surface, ink, muted, border, accent, accentEnd, onAccent },
     iconUrl,
     h1Font,
     bodyFont,
@@ -226,38 +246,36 @@ if (webmFile) {
 }
 rmSync(TMP_VIDEO, { recursive: true, force: true });
 
-// 2. Explore up to 3 additional internal pages in clean HiDPI context
+// 2. Explore up to 6 additional internal pages in clean HiDPI context
 const shotCtx = await browser.newContext({ viewport: DESK, deviceScaleFactor: 2, colorScheme: mode });
-await shotCtx.addInitScript((m) => {
-  try {
-    localStorage.setItem('macindex-ui-v1', JSON.stringify({ state: { theme: m }, version: 0 }));
-  } catch {}
-}, mode);
+await shotCtx.addInitScript(initScript, mode);
 const shotPage = await shotCtx.newPage();
 const capturedLabels = [];
-const targetRoutes = info.routes.slice(0, 3);
+const pages = ['page-0.png'];
 
-for (let i = 0; i < 3; i++) {
-  const route = targetRoutes[i];
-  const file = `${DIR}/page-${i + 1}.png`;
+for (let i = 0; i < 6; i++) {
+  const route = info.routes[i];
+  const filename = `page-${i + 1}.png`;
+  const file = `${DIR}/${filename}`;
   if (route) {
     try {
       await shotPage.goto(route.href, { waitUntil: 'load', timeout: 25_000 });
-      await shotPage.waitForTimeout(1400);
+      await shotPage.waitForTimeout(1300);
       await applyThemeHint(shotPage);
-      await shotPage.waitForTimeout(300);
+      await shotPage.waitForTimeout(250);
       await shotPage.screenshot({ path: file });
-      capturedLabels.push(route.label || route.path);
+      pages.push(filename);
+      capturedLabels.push(route.label || route.path.replace(/\//g, ' ').trim());
       continue;
     } catch {}
   }
-  // Fallback: scroll home page if fewer than 3 sub-routes
   await shotPage.goto(site.href, { waitUntil: 'load', timeout: 25_000 });
-  await shotPage.waitForTimeout(1000);
+  await shotPage.waitForTimeout(900);
   await applyThemeHint(shotPage);
-  await shotPage.evaluate((y) => window.scrollTo(0, y), (i + 1) * 700);
-  await shotPage.waitForTimeout(400);
+  await shotPage.evaluate((y) => window.scrollTo(0, y), (i + 1) * 550);
+  await shotPage.waitForTimeout(350);
   await shotPage.screenshot({ path: file });
+  pages.push(filename);
   capturedLabels.push('Explore');
 }
 
@@ -286,11 +304,7 @@ if (info.iconUrl) {
 
 // 3. Mobile screenshot in chosen mode
 const phoneCtx = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 2, isMobile: true, colorScheme: mode });
-await phoneCtx.addInitScript((m) => {
-  try {
-    localStorage.setItem('macindex-ui-v1', JSON.stringify({ state: { theme: m }, version: 0 }));
-  } catch {}
-}, mode);
+await phoneCtx.addInitScript(initScript, mode);
 const phonePage = await phoneCtx.newPage();
 await phonePage.goto(site.href, { waitUntil: 'load', timeout: 35_000 });
 await phonePage.waitForTimeout(1400);
@@ -313,15 +327,12 @@ const brandJson = {
   fonts: { display: info.h1Font || 'Inter', body: info.bodyFont || 'Inter', weight: 600, faces: [] },
   headline: headline.slice(0, 64),
   subheadline: (info.description || headline).slice(0, 120),
-  accentLine: `Built for ${domain}`,
-  routeLabels: [
-    capturedLabels[0] || 'Directory',
-    capturedLabels[1] || 'Details',
-    capturedLabels[2] || 'Explore',
-  ],
-  pages: ['page-0.png', 'page-1.png', 'page-2.png', 'page-3.png'],
+  accentLine: `Curated for ${domain}`,
+  routeLabels: capturedLabels,
+  pages,
   zooms: {
-    search: { scale: 1.42, x: 180, y: 140 },
+    search: { scale: 1.44, x: 190, y: 145 },
+    grid: { scale: 1.24, x: -90, y: -60 },
   },
   cta: domain,
   sound: null,
@@ -329,4 +340,4 @@ const brandJson = {
 
 writeFileSync(`${DIR}/site.json`, JSON.stringify(info, null, 2));
 writeFileSync('src/brand.json', JSON.stringify(brandJson, null, 2));
-console.log(`${name} (${mode} mode): demo.mp4 + 4 pages + phone ready.`);
+console.log(`${name} (${mode} mode): demo.mp4 + ${pages.length} pages + phone ready.`);

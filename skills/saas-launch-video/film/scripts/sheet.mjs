@@ -1,4 +1,4 @@
-// Generates out/sheet.png with the middle frame of every scene in out/launch.mp4. Requires ffmpeg.
+// Generates out/sheet.png with representative frames from all 17 scenes. Requires ffmpeg.
 import { execFileSync } from 'node:child_process';
 import { cuts } from '../src/timeline.ts';
 
@@ -13,7 +13,7 @@ execFileSync(
     '-i',
     'out/launch.mp4',
     '-vf',
-    `select='${frames.map((n) => `eq(n,${n})`).join('+')}',scale=480:-1,tile=4x3:padding=4`,
+    `select='${frames.map((n) => `eq(n,${n})`).join('+')}',scale=480:-1,tile=6x3:padding=4`,
     '-fps_mode',
     'passthrough',
     '-frames:v',

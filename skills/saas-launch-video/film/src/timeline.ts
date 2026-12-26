@@ -1,22 +1,27 @@
-// Fast-paced 14.8-second timeline (60 fps) with 12 snappy editorial & 3D product beats.
+// Super fast-paced 20.6-second timeline (60 fps) with 17 kinetic & 3D product beats.
 export const FPS = 60;
 
 const cutsSec = [
   { id: 'slam', at: 0.0 },
-  { id: 'kineticHeadline', at: 0.45 },
-  { id: 'rapidFlash', at: 1.35 },
-  { id: 'hero3D', at: 1.85 },
-  { id: 'snapZoomSearch', at: 3.45 },
-  { id: 'routeWhip1', at: 5.05 },
-  { id: 'routeWhip2', at: 6.45 },
-  { id: 'routeWhip3', at: 7.85 },
-  { id: 'cascade3D', at: 9.25 },
-  { id: 'mobileDesktop3D', at: 11.15 },
-  { id: 'accentBeat', at: 12.85 },
-  { id: 'finale', at: 13.65 },
+  { id: 'kineticHeadline', at: 0.4 },
+  { id: 'rapidMontage', at: 1.25 },
+  { id: 'hero3D', at: 2.15 },
+  { id: 'snapZoom1', at: 3.75 },
+  { id: 'snapZoom2', at: 5.25 },
+  { id: 'whip1', at: 6.65 },
+  { id: 'whip2', at: 7.8 },
+  { id: 'whip3', at: 8.95 },
+  { id: 'whip4', at: 10.1 },
+  { id: 'whip5', at: 11.25 },
+  { id: 'whip6', at: 12.4 },
+  { id: 'cascade3D', at: 13.55 },
+  { id: 'filmstrip3D', at: 15.35 },
+  { id: 'mobileDesktop3D', at: 17.15 },
+  { id: 'accentBeat', at: 18.75 },
+  { id: 'finale', at: 19.45 },
 ] as const;
 
-export const DURATION_SEC = 14.8;
+export const DURATION_SEC = 20.6;
 export const TOTAL_FRAMES = Math.round(DURATION_SEC * FPS);
 
 export type SceneId = (typeof cutsSec)[number]['id'];
