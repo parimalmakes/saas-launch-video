@@ -527,12 +527,11 @@ const MobileDesktop3DScene = ({ frame, f, len }: { frame: number; f: number; len
   );
 };
 
-/** Beat 16: Full-bleed brand gradient beat */
+/** Beat 16: Clean solid accent beat (no gradient) */
 const AccentBeatScene = ({ frame, f }: { frame: number; f: number }) => {
   const s = spring({ frame: f, fps: FPS, config: { damping: 12, mass: 0.5, stiffness: 220 } });
-  const grad = `linear-gradient(135deg, ${t.accent} 0%, ${t.accentEnd || t.accent} 100%)`;
   return (
-    <Stage frame={frame} solid={grad}>
+    <Stage frame={frame} solid={t.accent}>
       <div
         style={{
           position: 'absolute',
@@ -544,18 +543,26 @@ const AccentBeatScene = ({ frame, f }: { frame: number; f: number }) => {
           transform: `scale(${interpolate(s, [0, 1], [0.86, 1])})`,
         }}
       >
-        <LogoMark size={108} style={{ boxShadow: '0 16px 40px rgba(0,0,0,0.25)' }} />
+        <LogoMark size={108} />
         <span style={displayStyle(88, t.onAccent)}>{brand.accentLine}</span>
       </div>
     </Stage>
   );
 };
 
-/** Beat 17: Crisp studio end card */
+/** Beat 17: Editorial solid-surface end card — zero gradients, zero glowing pills, zero AI slop */
 const FinaleScene = ({ frame, f }: { frame: number; f: number }) => {
-  const s = spring({ frame: f, fps: FPS, config: { damping: 15, stiffness: 170 } });
+  const bg = isLight ? '#ffffff' : '#0a0a0c';
+  const ink = isLight ? '#111113' : '#f4f4f6';
+  const muted = isLight ? '#52525b' : '#a1a1aa';
+  const ruleColor = isLight ? 'rgba(12,12,14,0.12)' : 'rgba(255,255,255,0.14)';
+
+  const logoSpring = spring({ frame: f, fps: FPS, config: { damping: 14, mass: 0.55, stiffness: 200 } });
+  const ruleProgress = spring({ frame: Math.max(0, f - 6), fps: FPS, config: { damping: 18, stiffness: 150 } });
+  const metaSpring = spring({ frame: Math.max(0, f - 10), fps: FPS, config: { damping: 16, stiffness: 170 } });
+
   return (
-    <Stage frame={frame}>
+    <Stage frame={frame} solid={bg}>
       <div
         style={{
           position: 'absolute',
@@ -564,28 +571,56 @@ const FinaleScene = ({ frame, f }: { frame: number; f: number }) => {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 28,
-          padding: '0 200px',
-          opacity: interpolate(f, [0, 10], [0, 1], { extrapolateRight: 'clamp' }),
-          transform: `scale(${interpolate(s, [0, 1], [0.94, 1])})`,
+          padding: '0 220px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
-          <LogoMark size={112} />
-          <span style={displayStyle(104)}>{brand.name}</span>
-        </div>
-        <div style={{ ...bodyStyle(30, studioMuted, 400), textAlign: 'center', maxWidth: 960 }}>{brand.subheadline}</div>
         <div
           style={{
-            marginTop: 8,
-            padding: '16px 40px',
-            borderRadius: 999,
-            background: `linear-gradient(135deg, ${t.accent} 0%, ${t.accentEnd || t.accent} 100%)`,
-            boxShadow: `0 16px 40px -8px rgba(${ar},${ag},${ab},0.5)`,
-            ...bodyStyle(26, t.onAccent, 600),
+            display: 'flex',
+            alignItems: 'center',
+            gap: 26,
+            opacity: logoSpring,
+            transform: `translateY(${(1 - logoSpring) * 20}px)`,
           }}
         >
-          {brand.cta}
+          <LogoMark size={96} />
+          <span style={displayStyle(92, ink)}>{brand.name}</span>
+        </div>
+
+        <div
+          style={{
+            marginTop: 34,
+            marginBottom: 32,
+            height: 1,
+            width: interpolate(ruleProgress, [0, 1], [0, 560]),
+            background: ruleColor,
+          }}
+        />
+
+        <div
+          style={{
+            ...bodyStyle(30, muted, 400),
+            textAlign: 'center',
+            maxWidth: 860,
+            opacity: metaSpring,
+            transform: `translateY(${(1 - metaSpring) * 14}px)`,
+          }}
+        >
+          {brand.headline}
+        </div>
+
+        <div
+          style={{
+            marginTop: 28,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            opacity: metaSpring,
+            transform: `translateY(${(1 - metaSpring) * 14}px)`,
+          }}
+        >
+          <div style={{ width: 8, height: 8, borderRadius: 4, background: t.accent }} />
+          <span style={{ ...bodyStyle(26, ink, 600), letterSpacing: '-0.02em' }}>{brand.domain}</span>
         </div>
       </div>
     </Stage>
